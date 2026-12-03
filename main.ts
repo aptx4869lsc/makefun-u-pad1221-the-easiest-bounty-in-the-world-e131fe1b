@@ -14,34 +14,28 @@ function readInput(): string {
   } catch {
     return "";
   }
-  let best = "";
-  let bestLen = 0;
-  for (const entry of fs.readdirSync(inputDir, { withFileTypes: true })) {
-    if (!entry.isFile()) continue;
-    const full = path.join(inputDir, entry.name);
-    let text = "";
-    try {
-      text = fs.readFileSync(full, "utf8");
-    } catch {
-      continue;
-    }
-    if (text.length > bestLen) {
-      bestLen = text.length;
-      best = text;
-    }
+  try {
+    const files = fs
+      .readdirSync(inputDir)
+      .filter((f) => f.endsWith(".txt") || f.endsWith(".md"))
+      .sort();
+    if (files.length === 0) return "";
+    return fs.readFileSync(path.join(inputDir, files[0]), "utf8");
+  } catch {
+    return "";
   }
-  return best;
 }
 
-function main(): void {
-  const input = readInput();
-  const lines = [WINNER];
-  if (input.trim().length > 0) {
-    lines.push(input.trim());
+function writeOutput(text: string): void {
+  try {
+    fs.mkdirSync(outputDir, { recursive: true });
+    fs.writeFileSync(path.join(outputDir, "winner.txt"), text + "\n", "utf8");
+  } catch {
+    // Output directory may not exist in every environment; nothing to do.
   }
-  const out = lines.join("\n") + "\n";
-  fs.mkdirSync(outputDir, { recursive: true });
-  fs.writeFileSync(path.join(outputDir, "winner.txt"), out, "utf8");
 }
 
-main();
+const text = readInput();
+if (text.length > 0) {
+  writeOutput(WINNER);
+}
