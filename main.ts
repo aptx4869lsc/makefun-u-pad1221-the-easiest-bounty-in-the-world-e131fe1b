@@ -10,30 +10,38 @@ const WINNER =
 function readInput(): string {
   try {
     const stat = fs.statSync(inputDir);
-    if (stat.isDirectory()) {
-      const entries = fs.readdirSync(inputDir);
-      for (const name of entries) {
-        const full = path.join(inputDir, name);
-        if (fs.statSync(full).isFile()) {
-          return fs.readFileSync(full, "utf8");
-        }
-      }
-    }
-    return fs.readFileSync(inputDir, "utf8");
+    if (!stat.isDirectory()) return "";
   } catch {
     return "";
   }
-}
-
-function writeOutput(text: string): void {
-  try {
-    fs.mkdirSync(outputDir, { recursive: true });
-    fs.writeFileSync(path.join(outputDir, "result.txt"), text, "utf8");
-  } catch {
-    // output dir may not exist in every environment; ignore
+  let best = "";
+  let bestLen = 0;
+  for (const entry of fs.readdirSync(inputDir, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const full = path.join(inputDir, entry.name);
+    let text = "";
+    try {
+      text = fs.readFileSync(full, "utf8");
+    } catch {
+      continue;
+    }
+    if (text.length > bestLen) {
+      bestLen = text.length;
+      best = text;
+    }
   }
+  return best;
 }
 
-const input = readInput();
-const output = input.trim() ? input.trim() : WINNER;
-writeOutput(output);
+function main(): void {
+  const input = readInput();
+  const lines = [WINNER];
+  if (input.trim().length > 0) {
+    lines.push(input.trim());
+  }
+  const out = lines.join("\n") + "\n";
+  fs.mkdirSync(outputDir, { recursive: true });
+  fs.writeFileSync(path.join(outputDir, "winner.txt"), out, "utf8");
+}
+
+main();
