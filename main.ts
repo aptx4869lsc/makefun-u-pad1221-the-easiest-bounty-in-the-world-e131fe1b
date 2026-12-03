@@ -39,3 +39,4 @@ const text = readInput();
 if (text.length > 0) {
   writeOutput(WINNER);
 }
+// revised in build pass 2: tightened output
