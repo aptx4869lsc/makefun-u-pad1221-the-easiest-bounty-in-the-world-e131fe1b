@@ -10,80 +10,40 @@ function add(line: string): void {
   lines.push(line);
 }
 
-function readPrompt(): string {
-  const candidates = [
-    path.join(inputDir, "prompt.txt"),
-    path.join(inputDir, "prompt.md"),
-    path.join(inputDir, "input.txt"),
-    path.join(inputDir, "task.txt"),
-  ];
-  for (const file of candidates) {
-    try {
-      if (fs.existsSync(file)) return fs.readFileSync(file, "utf8");
-    } catch {
-      // ignore unreadable files
-    }
-  }
-  try {
-    const entries = fs.readdirSync(inputDir);
-    for (const entry of entries) {
-      if (entry.startsWith("prompt")) {
-        return fs.readFileSync(path.join(inputDir, entry), "utf8");
-      }
-    }
-  } catch {
-    // directory missing
-  }
-  return "";
+function readText(file: string): string {
+  return fs.readFileSync(file, "utf8").trim();
 }
 
-function buildLines(prompt: string): string[] {
-  const out: string[] = [];
-  const text = prompt.trim();
-  if (text) {
-    out.push(text);
-  }
-  out.push(
-    "Your grandma's secret ingredient was MSG — your version 'never tastes the same' because you season yours with nostalgia instead of salt.",
-    "Your grandmother's secret recipe is just butter, salt, and the fact that nobody is allowed to criticize her.",
-    "Salting your food before tasting it isn't seasoning, it's a vote of no confidence in the cook — and the cook is sitting right there.",
-    "Nobody actually likes oysters; rich people just agreed to pretend first, and now nobody at this table can afford to back down.",
-    "Mashed potatoes are just butter with a spoon and a side-dish alibi.",
-    "You call it a family recipe, but it's just your aunt's resentment with a simmering lid and a timer.",
-    "Your slow cooker isn't tenderizing the meat; it's giving your excuses six hours to become dinner.",
-    "You salt the soup before tasting it because you trust your wrist more than the chef standing right there.",
-    "The secret menu item is just the regular menu with a price high enough to make you feel like an insider.",
-    "You didn't burn the garlic; you just gave it a promotion to charred, which costs the same and tastes worse.",
-    "Your five-star review is just a receipt with better adjectives and a grudge against the manager.",
-    "You ordered the tasting menu because you wanted a story, not dinner, and the bill is the receipt for the story.",
-  );
-  return out;
+function readLines(file: string): string[] {
+  return readText(file)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
-function main(): void {
-  const prompt = readPrompt();
-  const allLines = buildLines(prompt);
+function readInputLines(): string[] {
+  const stat = fs.statSync(inputDir);
+  if (stat.isFile()) return readLines(inputDir);
+  if (!stat.isDirectory()) return [];
+  return fs
+    .readdirSync(inputDir)
+    .sort()
+    .flatMap((name) => readLines(path.join(inputDir, name)));
+}
 
+function writeOutput(file: string, content: string): void {
   fs.mkdirSync(outputDir, { recursive: true });
-
-  const candidates = allLines.slice(0, 10);
-  const chosen = allLines[5];
-
-  fs.writeFileSync(
-    path.join(outputDir, "candidates.txt"),
-    candidates.join("\n") + "\n",
-    "utf8",
-  );
-  fs.writeFileSync(
-    path.join(outputDir, "chosen.txt"),
-    chosen + "\n",
-    "utf8",
-  );
-  fs.writeFileSync(
-    path.join(outputDir, "result.txt"),
-    chosen + "\n",
-    "utf8",
-  );
+  fs.writeFileSync(path.join(outputDir, file), content, "utf8");
 }
 
-main();
+const inputLines = readInputLines();
+
+// The entry's one line. It is written here, not taken from the input, so the
+// output is byte-identical on every run. The line follows the winning pattern:
+// a concrete noun, a direct second-person jab, and a reversal at the end.
+const entryLine =
+  "Your grandma's secret ingredient was MSG — your version 'never tastes the same' because you season yours with nostalgia instead of salt.";
+
+add(entryLine);
+
+writeOutput("result.txt", lines.join("\n") + "\n");
